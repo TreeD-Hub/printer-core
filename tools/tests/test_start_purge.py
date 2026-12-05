@@ -107,7 +107,7 @@ class Harness:
                               "position_max": CFG.getfloat("stepper_z", "position_max")},
                 "treed_hotend_limit": {"max_target": CFG.getfloat("treed_hotend_limit", "max_target")},
                 "pause_resume": {"recover_velocity": 150.0},
-                "bed_mesh": {"speed": 120, "mesh_pps": [2, 2],
+                "bed_mesh": {"speed": CFG.getfloat("bed_mesh", "speed"), "mesh_pps": [2, 2],
                              "zero_reference_position": ZERO_REF.copy()},
                 "probe_eddy_current btt_eddy": {"x_offset": 0.0, "y_offset": -30.0}}},
             "treed_z_recovery": {"mesh_active": False},
@@ -516,19 +516,44 @@ class PurgeTests(unittest.TestCase):
                 key.removeprefix("variable_"): ast.literal_eval(value)
                 for key, value in CFG["gcode_macro " + name].items() if key.startswith("variable_")}
         h.printer["configfile"]["settings"].update({
-            "probe_eddy_current btt_eddy": {"x_offset": 0, "y_offset": -30}, "bed_mesh": {"speed": 120}})
+            "probe_eddy_current btt_eddy": {"x_offset": 0, "y_offset": -30},
+            "bed_mesh": {"speed": CFG.getfloat("bed_mesh", "speed")}})
         h.printer["treed_z_recovery"] = {"mesh_active": False}
         for name in ["TREED_BED_MESH_CALIBRATE_EDDY", "_TREED_EDDY_HOME_Z"]:
             script = ENV.from_string(CFG["gcode_macro " + name]["gcode"]).render(
                 printer=h.printer, params={}, action_raise_error=fail)
             if name == "TREED_BED_MESH_CALIBRATE_EDDY":
-                self.assertIn("MESH_MIN=25.0,25.0 MESH_MAX=225.0,222.0", script)
+                self.assertIn("MESH_MIN=25.0,25.0 MESH_MAX=225.0,202.0", script)
                 self.assertIn("Print area: X0.0..250.0 Y0.0..257.0", script)
                 self.assertNotIn("MACRO=_TREED_GEOMETRY_CFG", script)
             else:
                 self.assertIn("TREED_SERVICE_MOVE KIND=TRAVEL X=125.0 Y=158.5", script)
         h.run("_TREED_PRINT_OFFSET_ENABLE")
         self.assertEqual(h.printer["gcode_macro _TREED_GEOMETRY_CFG"], before)
+
+    def test_eddy_scan_uses_mode_defaults_and_rejects_old_rear_limit(self):
+        h = Harness()
+        template = ENV.from_string(CFG["gcode_macro TREED_BED_MESH_CALIBRATE_EDDY"]["gcode"])
+
+        def render(params):
+            return template.render(printer=h.printer, params=params, action_raise_error=fail)
+
+        for params, count, speed in [
+            ({"METHOD": "scan"}, 9, None),
+            ({"METHOD": "scan", "MESH_MAX": "225,180"}, 7, None),
+            ({"METHOD": "scan", "PROBE_COUNT": "5,5"}, 5, None),
+            ({"METHOD": "rapid_scan"}, 7, 80),
+            ({"METHOD": "rapid_scan", "SCAN_SPEED": "60"}, 7, 60),
+        ]:
+            with self.subTest(params=params):
+                command = next(line.strip() for line in render(params).splitlines()
+                               if line.strip().startswith("BED_MESH_CALIBRATE_BASE "))
+                self.assertIn(f"PROBE_COUNT={count},{count} ", command)
+                if speed is not None:
+                    self.assertIn(f" SCAN_SPEED={float(speed)}", command)
+
+        with self.assertRaisesRegex(RuntimeError, "запрошенная область выходит"):
+            render({"METHOD": "scan", "MESH_MAX": "225,222"})
 
     def test_eddy_home_uses_configured_datum_before_motion_and_falls_back_to_center(self):
         def render(h):

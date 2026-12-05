@@ -76,7 +76,7 @@ class Printer:
                            dict(axis_minimum=[0., 0., 0., 0.], axis_maximum=[250., 257., 250., 0.])),
             'gcode_macro _TREED_OPERATION_STATE': NS(variables={'phase': 'idle'}),
             'gcode_macro _TREED_EDDY_MESH_CFG': NS(variables=dict(scan_min_x=25., scan_max_x=225.,
-                                                                scan_min_y=25., scan_max_y=222.)),
+                                                                scan_min_y=25., scan_max_y=202.)),
             'gcode_macro _TREED_EDDY_TEMPERATURE_STATE': NS(variables=dict(original_idle_timeout=600., active=0, cooling=0)),
             'save_variables': self.saved,
             'configfile': NS(get_status=self.config_status),
@@ -199,7 +199,7 @@ class CalibrationTests(unittest.TestCase):
         self.assertEqual(self.printer.scripts[-1], 'RESTART')
 
     def test_geometry_rejects_scan_and_screw_outside_before_writes(self):
-        for x, y in ((40, -30), (0, -50), (0, 24)):
+        for x, y in ((40, -30), (0, -56), (0, 24)):
             with self.subTest(x=x, y=y), self.assertRaises(RuntimeError):
                 self.extra.cmd_offsets(Command(X=x, Y=y))
         self.assertEqual(self.printer.scripts, [])
