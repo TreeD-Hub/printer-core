@@ -247,10 +247,10 @@ Assert-Contains $steppers '(?ms)^\[stepper_x\].*?^position_max:\s*250\s*$' "Step
 Assert-Contains $eddyMeshCfg '(?m)^\s*variable_scan_min_x:\s*25\.0\s*$' "Eddy scan min X must be explicit"
 Assert-Contains $eddyMeshCfg '(?m)^\s*variable_scan_min_y:\s*25\.0\s*$' "Eddy scan min Y must be explicit"
 Assert-Contains $eddyMeshCfg '(?m)^\s*variable_scan_max_x:\s*225\.0\s*$' "Eddy scan max X must be explicit"
-Assert-Contains $eddyMeshCfg '(?m)^\s*variable_scan_max_y:\s*222\.0\s*$' "Eddy scan max Y must be explicit"
+Assert-Contains $eddyMeshCfg '(?m)^\s*variable_scan_max_y:\s*202\.0\s*$' "Eddy scan max Y must be explicit"
 Assert-NotContains $eddyMeshCfg '(?m)^\s*variable_speed:' "Eddy mesh must not expose an unused speed variable"
 Assert-Contains $probeEddy '(?ms)^\[bed_mesh\].*?^mesh_min:\s*25,25\s*$' "bed_mesh parser fallback must use Eddy scan min"
-Assert-Contains $probeEddy '(?ms)^\[bed_mesh\].*?^mesh_max:\s*225,222\s*$' "bed_mesh parser fallback must use Eddy scan max"
+Assert-Contains $probeEddy '(?ms)^\[bed_mesh\].*?^mesh_max:\s*225,202\s*$' "bed_mesh parser fallback must use Eddy scan max"
 Assert-Contains $eddyMesh 'params\.MESH_MIN\|default\(default_mesh_min\)' "Eddy mesh must honor MESH_MIN with a safe default"
 Assert-Contains $eddyMesh 'params\.MESH_MAX\|default\(default_mesh_max\)' "Eddy mesh must honor MESH_MAX with a safe default"
 Assert-Contains $eddyMesh 'mesh_min_raw\.split\(","\)' "Eddy mesh must parse MESH_MIN coordinates"
@@ -296,15 +296,16 @@ if ([double]::Parse($bedMin.Groups[1].Value, $invariant) -ne $safeMinX -or
 }
 
 foreach ($case in @(
-  @{ Name='full safe area'; Min=@(25,25); Max=@(225,222); Accept=$true },
+  @{ Name='full safe area'; Min=@(25,25); Max=@(225,202); Accept=$true },
   @{ Name='narrower area'; Min=@(40,40); Max=@(205,180); Accept=$true },
-  @{ Name='previous X min'; Min=@(10,25); Max=@(225,222); Accept=$false },
-  @{ Name='previous X max'; Min=@(25,25); Max=@(235,222); Accept=$false },
-  @{ Name='previous Y min'; Min=@(25,10); Max=@(225,222); Accept=$false },
-  @{ Name='outside X min'; Min=@(24.9,25); Max=@(225,222); Accept=$false },
-  @{ Name='outside X max'; Min=@(25,25); Max=@(225.1,222); Accept=$false },
-  @{ Name='outside Y min'; Min=@(25,24.9); Max=@(225,222); Accept=$false },
-  @{ Name='outside Y max'; Min=@(25,25); Max=@(225,222.1); Accept=$false }
+  @{ Name='previous X min'; Min=@(10,25); Max=@(225,202); Accept=$false },
+  @{ Name='previous X max'; Min=@(25,25); Max=@(235,202); Accept=$false },
+  @{ Name='previous Y min'; Min=@(25,10); Max=@(225,202); Accept=$false },
+  @{ Name='previous Y max'; Min=@(25,25); Max=@(225,222); Accept=$false },
+  @{ Name='outside X min'; Min=@(24.9,25); Max=@(225,202); Accept=$false },
+  @{ Name='outside X max'; Min=@(25,25); Max=@(225.1,202); Accept=$false },
+  @{ Name='outside Y min'; Min=@(25,24.9); Max=@(225,202); Accept=$false },
+  @{ Name='outside Y max'; Min=@(25,25); Max=@(225,202.1); Accept=$false }
 )) {
   $accepted = $case.Min[0] -ge $safeMinX -and $case.Min[1] -ge $safeMinY -and
               $case.Max[0] -le $safeMaxX -and $case.Max[1] -le $safeMaxY -and
@@ -315,7 +316,7 @@ $offsetX = Get-ConfigNumber $probeEddy 'x_offset'
 $offsetY = Get-ConfigNumber $probeEddy 'y_offset'
 if ($offsetX -ne 0 -or $offsetY -ne -30 -or
     $safeMinX - $offsetX -ne 25 -or $safeMaxX - $offsetX -ne 225 -or
-    $safeMinY - $offsetY -ne 55 -or $safeMaxY - $offsetY -ne 252) {
+    $safeMinY - $offsetY -ne 55 -or $safeMaxY - $offsetY -ne 232) {
   throw 'FAIL: Eddy probe-to-tool coordinates differ from the safe area contract'
 }
 

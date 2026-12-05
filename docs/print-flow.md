@@ -50,9 +50,9 @@ Moonraker включён `enable_object_processing`. Без них макрос 
 TREED_BED_MESH_CALIBRATE_EDDY PROFILE=default METHOD=scan
 ```
 
-Обёртка ограничивает sensing point безопасной Eddy scan area `X25..225 / Y25..222`.
-Это не полный скан области печати `X0..250 / Y0..257`: смещение датчика не
-позволяет покрыть заднюю часть стола. Допустимые методы и параметры описаны в
+Обёртка ограничивает координаты датчика Eddy областью `X25..225 / Y25..202`.
+Задний отступ учитывает смещение датчика и оставляет головке 25 мм до конца хода.
+Допустимые методы и параметры описаны в
 [`macros-usage.md`](../klipper/profiles/treed_v2_corexy_v1/macros-usage.md#7-bed-mesh-и-eddy).
 
 Не добавляйте `SAVE_CONFIG` в start G-code. Автоматическая mesh применяется к
